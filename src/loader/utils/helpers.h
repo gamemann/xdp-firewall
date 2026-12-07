@@ -35,5 +35,13 @@ void hdl_signal(int code);
 ip_range_t parse_ip_range(const char* ip);
 const char* get_protocol_str_by_id(int id);
 void print_tool_info();
-u64 get_boot_nano_time();
 port_range_t parse_port_range(const char* range_str);
+
+// Matches the XDP program's bpf_ktime_get_ns() clock.
+static inline u64 get_boot_nano_time(void)
+{
+    struct timespec now;
+    if (clock_gettime(CLOCK_MONOTONIC, &now) != 0)
+        return 0;
+    return (u64)now.tv_sec * NANO_TO_SEC + now.tv_nsec;
+}
