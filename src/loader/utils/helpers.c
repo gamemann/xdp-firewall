@@ -130,22 +130,6 @@ void print_tool_info()
 }
 
 /**
- * Retrieves nanoseconds since system boot.
- * 
- * @return The current nanoseconds since the system last booted.
- */
-u64 get_boot_nano_time()
-{
-    struct timespec now;
-    if (clock_gettime(CLOCK_MONOTONIC, &now) != 0)
-    {
-        return 0;
-    }
-
-    return (u64)now.tv_sec * NANO_TO_SEC + now.tv_nsec;
-}
-
-/**
  * Parses a port range string and returns the minimum and maximum port.
  * 
  * @param range_str The port range string.

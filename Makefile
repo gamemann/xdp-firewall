@@ -17,12 +17,14 @@ XDP_DIR = $(SRC_DIR)/xdp
 
 RULE_ADD_DIR = $(SRC_DIR)/rule_add
 RULE_DEL_DIR = $(SRC_DIR)/rule_del
+RULE_LIST_DIR = $(SRC_DIR)/rule_list
 
 # Additional build directories.
 BUILD_LOADER_DIR = $(BUILD_DIR)/loader
 BUILD_XDP_DIR = $(BUILD_DIR)/xdp
 BUILD_RULE_ADD_DIR = $(BUILD_DIR)/rule_add
 BUILD_RULE_DEL_DIR = $(BUILD_DIR)/rule_del
+BUILD_RULE_LIST_DIR = $(BUILD_DIR)/rule_list
 
 # XDP Tools directories.
 XDP_TOOLS_DIR = $(MODULES_DIR)/xdp-tools
@@ -109,6 +111,16 @@ RULE_DEL_UTILS_cli_OBJ = cli.o
 
 RULE_DEL_OBJS = $(BUILD_RULE_DEL_DIR)/$(RULE_DEL_UTILS_cli_OBJ)
 
+# Rule list.
+RULE_LIST_SRC = $(RULE_LIST_DIR)/prog.c $(RULE_LIST_DIR)/output.c
+RULE_LIST_OUT = xdpfw-list
+
+ifeq ($(LIBXDP_STATIC), 1)
+	RULE_LIST_LIBS = $(LIBBPF_SRC)/libbpf.a -lelf -lz
+else
+	RULE_LIST_LIBS = -lbpf
+endif
+
 # Includes.
 INCS = -I $(SRC_DIR) -I /usr/include -I /usr/local/include
 
@@ -127,7 +139,7 @@ else
 endif
 
 # All chains.
-all: loader xdp rule_add rule_del
+all: loader xdp rule_add rule_del rule_list
 
 # Rootless regression tests with mocked BPF maps/helpers.
 TEST_FLAGS ?= -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer
@@ -139,6 +151,8 @@ test:
 	$(BUILD_DIR)/tests/userspace
 	$(CC) $(TEST_INCS) $(TEST_FLAGS) -D__LIBXDP_STATIC__ -Wno-pass-failed -o $(BUILD_DIR)/tests/packets tests/packets.c
 	$(BUILD_DIR)/tests/packets
+	$(CC) $(TEST_INCS) $(TEST_FLAGS) -o $(BUILD_DIR)/tests/xdpfw-list $(RULE_LIST_SRC) tests/list_maps.c
+	python3 tests/list_cli.py $(BUILD_DIR)/tests/xdpfw-list
 
 # Loader program.
 loader: loader_utils
@@ -186,6 +200,11 @@ rule_del_utils: rule_del_utils_cli
 rule_del_utils_cli:
 	$(CC) $(INCS) $(FLAGS) -c -o $(BUILD_RULE_DEL_DIR)/$(RULE_DEL_UTILS_cli_OBJ) $(RULE_DEL_UTILS_DIR)/$(RULE_DEL_UTILS_cli_SRC)
 
+# Rule list.
+rule_list:
+	mkdir -p $(BUILD_RULE_LIST_DIR)
+	$(CC) $(INCS) $(FLAGS) -o $(BUILD_RULE_LIST_DIR)/$(RULE_LIST_OUT) $(RULE_LIST_SRC) $(RULE_LIST_LIBS)
+
 # LibXDP chain. We need to install objects here since our program relies on installed object files and such.
 libxdp:
 	$(MAKE) -C $(XDP_TOOLS_DIR) libxdp
@@ -208,6 +227,7 @@ install:
 	cp -f $(BUILD_LOADER_DIR)/$(LOADER_OUT) /usr/bin
 	cp -f $(BUILD_RULE_ADD_DIR)/$(RULE_ADD_OUT) /usr/bin
 	cp -f $(BUILD_RULE_DEL_DIR)/$(RULE_DEL_OUT) /usr/bin
+	cp -f $(BUILD_RULE_LIST_DIR)/$(RULE_LIST_OUT) /usr/bin
 
 	cp -f $(BUILD_XDP_DIR)/$(XDP_OBJ) $(ETC_DIR)
 
