@@ -42,7 +42,7 @@ All features can be enabled or disabled through the build-time configuration ([`
 
 ### 📌 Pinned Maps & CLI Utilities
 * **Pinned BPF maps** allow external programs to interact with firewall rules.
-* CLI utilities (`xdpfw-add`, `xdpfw-del`) enable **dynamic rule** management without restarting the firewall.
+* CLI utilities (`xdpfw-add`, `xdpfw-del`, `xdpfw-list`) update and inspect live firewall rules without restarting the firewall.
 * Supports integration with **user-space security systems** for enhanced protection.
 
 ## 🛠️ Building & Installing
@@ -292,6 +292,22 @@ filters = (
 
 ip_drop_ranges = ( "192.168.1.0/24", "10.3.0.0/24" );
 ```
+
+## Listing live rules and blocks
+
+`xdpfw -l` shows what is in the config file. `xdpfw-list` shows what is in the running firewall's pinned BPF maps under `/sys/fs/bpf/xdpfw`. Run it on the firewall host with `pin_maps` enabled. Build it with the same feature flags as the running firewall so it can decode the filter layout.
+
+```bash
+sudo xdpfw-list                      # All available modes
+sudo xdpfw-list -m 0                 # Allow and drop rules in evaluation order
+sudo xdpfw-list -m 1                 # IPv4 CIDR drops (if compiled in)
+sudo xdpfw-list -m 2                 # Active IPv4 and IPv6 source blocks
+sudo xdpfw-list -m 2 --include-expired --json
+```
+
+For example, after `sudo xdpfw-add -m 2 --ip 1.1.1.1`, the IPv4 source-block section contains `1.1.1.1 expiry=permanent`. Timed blocks show `remaining_seconds`, rounded up. Expired entries can remain until another packet from the source arrives; listing them never deletes them. Manual and filter-triggered blocks share these maps, which do not record their origin. In mode 0, `live_slot` is a zero-based map key, **not** the config rule number used by `xdpfw-del`.
+
+`--json` returns an array with one object per requested map, e.g. `{"mode":2,"map":"map_block","entries":[{"ip":"1.1.1.1","expiry":"permanent"}],"status":"available"}`. An empty available map has `entries: []`; a missing pin is `unavailable`. Listing succeeds if at least one requested map is available and there are no read errors. A read error is reported on stderr, marks the affected section `error`, and returns a nonzero exit status even if other maps are readable. Listings are best-effort while rules or blocks are changing.
 
 ## 🔧 The `xdpfw-add` & `xdpfw-del` Utilities
 When the main BPF maps are pinned to the file system (depending on the `pin_maps` runtime option detailed above), this allows you to add or delete rules while the firewall is running using the `xdpfw-add` and `xdpfw-del` utilities.
