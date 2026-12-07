@@ -151,6 +151,8 @@ test:
 	$(BUILD_DIR)/tests/userspace
 	$(CC) $(TEST_INCS) $(TEST_FLAGS) -D__LIBXDP_STATIC__ -Wno-pass-failed -o $(BUILD_DIR)/tests/packets tests/packets.c
 	$(BUILD_DIR)/tests/packets
+	$(CC) $(TEST_INCS) $(TEST_FLAGS) -o $(BUILD_DIR)/tests/xdpfw-list $(RULE_LIST_SRC) tests/list_maps.c
+	python3 tests/list_cli.py $(BUILD_DIR)/tests/xdpfw-list
 
 # Loader program.
 loader: loader_utils
