@@ -117,7 +117,12 @@ ifeq ($(LIBXDP_STATIC), 1)
 endif
 
 # Flags.
+# FLAGS is used for userspace builds. -O0 keeps Valgrind traces readable.
 FLAGS = -O2 -g
+# FLAGS_XDP is used for the BPF XDP program. BPF has a 512-byte stack limit
+# enforced by the verifier; -O0 makes clang spill too much to the stack, so
+# the BPF object must be built with at least -O2.
+FLAGS_XDP = -O2 -g
 FLAGS_LOADER = -lconfig -lelf -lz
 
 ifeq ($(LIBXDP_STATIC), 1)
@@ -166,7 +171,7 @@ loader_utils_helpers:
 
 # XDP program.
 xdp:
-	$(CC) $(INCS) $(FLAGS) -target bpf -c -o $(BUILD_XDP_DIR)/$(XDP_OBJ) $(XDP_DIR)/$(XDP_SRC)
+	$(CC) $(INCS) $(FLAGS_XDP) -target bpf -c -o $(BUILD_XDP_DIR)/$(XDP_OBJ) $(XDP_DIR)/$(XDP_SRC)
 
 # Rule add.
 rule_add: loader_utils rule_add_utils
