@@ -4,3 +4,4 @@ xdpfw
 *.conf
 *.log
 *.asm
+valgrind*.*
